@@ -1,8 +1,8 @@
 name: metrics
 
-# Docker host monitor. The collector reads docker.sock and writes metrics;
-# the web UI only serves the dashboard from SQLite in ./var/data.
-# Deployment: see README — Case 1 (standalone + METRICS_PORT) or Case 2 (reverse proxy).
+# Collector samples docker.sock into SQLite; the web container only reads it.
+# Default URL: http://127.0.0.1:8080. No login, so keep it on loopback or put a
+# reverse proxy in front.
 services:
   metrics:
     build:
@@ -24,14 +24,10 @@ services:
       DEFAULT_URI: ${DEFAULT_URI:-http://localhost:${METRICS_PORT:-8080}}
       COLLECTOR_INTERVAL: ${COLLECTOR_INTERVAL:-30}
       DOCKER_SOCKET: ${DOCKER_SOCKET:-/var/run/docker.sock}
-    # Case 1 (standalone): publish on the host, bound to loopback by default —
-    # the dashboard has no built-in authentication. Set METRICS_BIND=0.0.0.0 to
-    # reach it from the LAN, and put a reverse proxy in front of it.
-    # Change METRICS_PORT in `.env` if 8080 is taken.
-    # Case 2 (reverse proxy): comment out `ports`, uncomment `proxy-tier` under networks
-    # (service + bottom of file), then point your VHost to http://metrics:80.
     ports:
       - "${METRICS_BIND:-127.0.0.1}:${METRICS_PORT:-8080}:80"
+    # Reverse proxy: comment out `ports`, uncomment `proxy-tier` here and at the
+    # bottom of the file, then point the vhost at http://metrics:80.
     volumes:
       - ${SQLITE_DATA_DIR:-./var/data}:/var/www/html/var/data
     healthcheck:
@@ -44,7 +40,6 @@ services:
       - metrics-net
       # - proxy-tier
 
-  # Collects Docker metrics in a loop; same image as `metrics`.
   collector:
     image: metrics/app:latest
     container_name: metrics-collector
@@ -76,6 +71,5 @@ services:
 networks:
   metrics-net:
     driver: bridge
-  # Case 2: uncomment so the reverse proxy can reach service hostname `metrics`.
   # proxy-tier:
   #   external: true

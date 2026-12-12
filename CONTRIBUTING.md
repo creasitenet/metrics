@@ -1,20 +1,18 @@
 # Contributing
 
-Thanks for helping improve Metrics.
+Issues and PRs are welcome when they fit the scope: one host, SQLite, no auth, no extra services.
 
-## Setup
+## Local setup
 
 ```bash
 cp .env.dist .env
 composer install
 php bin/console doctrine:migrations:migrate --no-interaction
+php bin/console app:collector:loop   # terminal 1
+symfony server:start                # terminal 2
 ```
 
-Run the collector in one terminal (`php bin/console app:collector:loop`) and the web app in another (`symfony server:start`), or use `docker compose up`.
-
-Dashboard work lives under `templates/dashboard/`, `public/assets/`, and `src/Controller/DashboardController.php`. After UI changes, run `php bin/console lint:twig templates` and reload with migrations applied.
-
-## Before a pull request
+## Checks
 
 ```bash
 composer test
@@ -22,8 +20,4 @@ composer analyse
 composer cs-check
 ```
 
-Keep changes focused. Metrics targets a **single-host**, **SQLite-only**, self-hosted monitor — avoid adding optional databases, auth layers, or heavy infrastructure unless discussed in an issue first.
-
-## Security
-
-Do not open public issues for vulnerabilities. See [SECURITY.md](SECURITY.md).
+Keep changes small and focused. If you want to add a database, an auth layer, alerts or multi-host support, open an issue first. Those are deliberate non-goals for this project.
