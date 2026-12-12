@@ -39,22 +39,21 @@ final class MetricBucketWriter
 
     private function record(string $containerId, float $cpu, int $memUsed, \DateTimeImmutable $at): void
     {
-        foreach (MetricResolution::all() as $resolution) {
-            $start = MetricResolution::bucketStart($at, $resolution, $this->collectorInterval);
-            $bucket = $this->buckets->findBucket($containerId, $resolution, $start);
+        $start = MetricResolution::bucketStart($at, $this->collectorInterval);
+        $bucket = $this->buckets->findBucket($containerId, MetricResolution::SECONDS_30, $start);
 
-            if (null === $bucket) {
-                $this->entityManager->persist(new MetricBucket(
-                    $containerId,
-                    $resolution,
-                    $start,
-                    $cpu,
-                    $memUsed,
-                ));
-                continue;
-            }
+        if (null === $bucket) {
+            $this->entityManager->persist(new MetricBucket(
+                $containerId,
+                MetricResolution::SECONDS_30,
+                $start,
+                $cpu,
+                $memUsed,
+            ));
 
-            $bucket->addSample($cpu, $memUsed);
+            return;
         }
+
+        $bucket->addSample($cpu, $memUsed);
     }
 }

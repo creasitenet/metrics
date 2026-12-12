@@ -10,13 +10,7 @@ use Doctrine\DBAL\Driver\Middleware;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 
 /**
- * DBAL middleware that applies SQLite PRAGMAs whenever a new connection is
- * opened. It does nothing on other platforms, keeping the code portable.
- *
- *   - journal_mode = WAL: improves read/write concurrency;
- *   - foreign_keys = ON: enforces foreign key constraints;
- *   - busy_timeout = 5000: waits when the database is locked;
- *   - synchronous = NORMAL: balances durability and performance.
+ * Applies the SQLite PRAGMAs we need on every new connection. No-op on other platforms.
  */
 #[AsMiddleware(priority: 100)]
 final class SqlitePragmasMiddleware implements Middleware
@@ -28,9 +22,7 @@ final class SqlitePragmasMiddleware implements Middleware
             {
                 $connection = parent::connect($params);
 
-                // getDatabasePlatform() on the wrapped driver uses the
-                // connection as its ServerVersionProvider. This detects SQLite
-                // without opening an additional connection.
+                // Detects SQLite without opening a second connection.
                 $platform = $this->getDatabasePlatform($connection);
                 if (!$platform instanceof SQLitePlatform) {
                     return $connection;

@@ -9,11 +9,9 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\Migrations\AbstractMigration;
 
 /**
- * Replaces the dynamic metric catalogue (metric / data_point / data_state)
- * with explicit tables: container, container_sample, host_sample.
- *
- * Legacy rows are copied in postUp() once the new tables exist, then the
- * legacy tables are dropped. down() rebuilds them from the new tables.
+ * Replaces the old metric/data_point/data_state catalogue with container,
+ * container_sample and host_sample. Legacy rows are copied, then the old
+ * tables are dropped. down() rebuilds them.
  */
 final class Version20261025140000 extends AbstractMigration
 {

@@ -23,10 +23,8 @@ final class PruneSampleCommand extends Command
     {
         $pruned = $this->retention->pruneAll();
         $output->writeln(\sprintf(
-            '<info>Pruned raw %d, 5m %d, 1h %d bucket(s); legacy %d container / %d host sample(s); %d log row(s).</info>',
+            '<info>Pruned %d raw bucket(s), %d legacy container / %d host sample(s), %d log row(s).</info>',
             $pruned['raw'],
-            $pruned['rollup_5m'],
-            $pruned['rollup_1h'],
             $pruned['legacy_container'],
             $pruned['legacy_host'],
             $pruned['logs'],

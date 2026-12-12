@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\HostState;
-use App\Metrics\ChartPeriod;
 use App\Repository\ContainerLogRepository;
 use App\Repository\ContainerRepository;
 use App\Repository\HostStateRepository;
@@ -81,7 +80,6 @@ final class DashboardController extends AbstractController
             : [];
 
         return [
-            'period' => ChartPeriod::DEFAULT,
             'host' => $built['host'],
             'host_state' => $hostState,
             'groups' => $this->buildSidebarGroups($rows, $selectedId),

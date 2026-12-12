@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\MetricBucket;
-use App\Metrics\ChartPeriod;
 use App\Metrics\MetricResolution;
 use App\Repository\MetricBucketRepository;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
+/**
+ * @phpstan-type Series array{labels: list<string>, values: list<float>, latest: float, count: int, bucket_hint: string}
+ */
 final class ChartSeriesProvider
 {
     public function __construct(
@@ -21,43 +23,34 @@ final class ChartSeriesProvider
     ) {
     }
 
-    /**
-     * @return array<string, array{labels: list<string>, values: list<float>, latest: float, count: int, bucket_hint: string}>
-     */
+    /** @return array<string, Series> */
     public function hostGaugeSeries(): array
     {
-        $rows = $this->loadBuckets(MetricBucket::HOST_CONTAINER_ID);
-
         return $this->toSeries(
-            $rows,
-            $this->resolutionHint(MetricResolution::SECONDS_30),
+            $this->loadBuckets(MetricBucket::HOST_CONTAINER_ID),
             SeriesBuilder::HOST_CPU_PERCENT,
             SeriesBuilder::HOST_MEMORY_USED,
         );
     }
 
-    /**
-     * @return array<string, array{labels: list<string>, values: list<float>, latest: float, count: int, bucket_hint: string}>
-     */
+    /** @return array<string, Series> */
     public function containerGaugeSeries(string $containerId): array
     {
-        $rows = $this->loadBuckets($containerId);
-
         return $this->toSeries(
-            $rows,
-            $this->resolutionHint(MetricResolution::SECONDS_30),
+            $this->loadBuckets($containerId),
             SeriesBuilder::CONTAINER_CPU_PERCENT,
             SeriesBuilder::CONTAINER_MEMORY_USED,
         );
     }
 
-    /**
-     * @return list<MetricBucket>
-     */
+    /** @return list<MetricBucket> */
     private function loadBuckets(string $containerId): array
     {
-        $since = ChartPeriod::since();
-        $rows = $this->buckets->findSeries($containerId, ChartPeriod::preferredResolution(), $since);
+        $rows = $this->buckets->findSeries(
+            $containerId,
+            MetricResolution::SECONDS_30,
+            new \DateTimeImmutable('-1 hour'),
+        );
 
         return $this->downsample($rows, $this->chartMaxPoints);
     }
@@ -77,8 +70,7 @@ final class ChartSeriesProvider
         $step = (int) ceil($count / $maxPoints);
         $merged = [];
         for ($i = 0; $i < $count; $i += $step) {
-            $chunk = \array_slice($rows, $i, $step);
-            $merged[] = $this->mergeChunk($chunk);
+            $merged[] = $this->mergeChunk(\array_slice($rows, $i, $step));
         }
 
         return $merged;
@@ -98,13 +90,12 @@ final class ChartSeriesProvider
             $samples += $row->getSampleCount();
             $memMax = max($memMax, $row->getMemUsedMax());
         }
-        $cpuAvg = $samples > 0 ? $cpuSum / $samples : 0.0;
 
         return new MetricBucket(
             $first->getContainerId(),
             $first->getResolution(),
             $first->getBucketStart(),
-            $cpuAvg,
+            $samples > 0 ? $cpuSum / $samples : 0.0,
             $memMax,
             $samples,
         );
@@ -113,10 +104,11 @@ final class ChartSeriesProvider
     /**
      * @param list<MetricBucket> $rows
      *
-     * @return array<string, array{labels: list<string>, values: list<float>, latest: float, count: int, bucket_hint: string}>
+     * @return array<string, Series>
      */
-    private function toSeries(array $rows, string $bucketHint, string $cpuKey, string $memKey): array
+    private function toSeries(array $rows, string $cpuKey, string $memKey): array
     {
+        $bucketHint = \sprintf('%ds buckets', max(1, $this->collectorInterval));
         $cpu = ['labels' => [], 'values' => [], 'latest' => 0.0, 'count' => 0, 'bucket_hint' => $bucketHint];
         $mem = ['labels' => [], 'values' => [], 'latest' => 0.0, 'count' => 0, 'bucket_hint' => $bucketHint];
 
@@ -137,15 +129,5 @@ final class ChartSeriesProvider
             $cpuKey => $cpu,
             $memKey => $mem,
         ];
-    }
-
-    private function resolutionHint(string $resolution): string
-    {
-        return match ($resolution) {
-            MetricResolution::SECONDS_30 => \sprintf('%ds buckets', max(1, $this->collectorInterval)),
-            MetricResolution::MINUTES_5 => '5m buckets',
-            MetricResolution::HOURS_1 => '1h buckets',
-            default => $resolution,
-        };
     }
 }

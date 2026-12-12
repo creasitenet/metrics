@@ -45,9 +45,8 @@ final class DockerEngineClient
     }
 
     /**
-     * Fetch one-shot stats concurrently. Docker waits for a second sample on
-     * each request (~1-2 s), so sequential calls make a cycle grow linearly
-     * with the number of containers.
+     * Docker waits ~1-2s for a second sample on each one-shot stats call, so
+     * fetch them concurrently instead of paying that cost per container.
      *
      * @param list<string> $containerIds
      *
@@ -131,6 +130,7 @@ final class DockerEngineClient
     {
         $this->assertSocketReadable();
 
+        // Symfony's bindto accepts a Unix socket path when the file exists.
         $response = $this->httpClient->request('GET', 'http://localhost'.$path, [
             'timeout' => $timeout,
             'bindto' => $this->socketPath,

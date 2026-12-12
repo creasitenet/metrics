@@ -22,8 +22,7 @@ final class OrphanContainerPruner
     }
 
     /**
-     * Compare DB container ids to the Docker inventory (running + stopped) and delete orphans.
-     * Host samples are never touched.
+     * Drops rows for containers that no longer exist in Docker. Host data is never touched.
      *
      * @param list<string>|null $keepContainerIds Docker inventory; fetched from the engine when null
      *

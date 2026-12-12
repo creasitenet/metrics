@@ -27,7 +27,7 @@ final class MetricsRetentionService
     }
 
     /**
-     * @return array{raw: int, rollup_5m: int, rollup_1h: int, legacy_container: int, legacy_host: int, logs: int}
+     * @return array{raw: int, legacy_container: int, legacy_host: int, logs: int}
      */
     public function pruneAll(): array
     {
@@ -37,8 +37,10 @@ final class MetricsRetentionService
             MetricResolution::SECONDS_30,
             $now->modify(\sprintf('-%d hours', max(1, $this->rawHours))),
         );
-        $rollup5m = $this->buckets->pruneResolutionBefore(MetricResolution::MINUTES_5, $now);
-        $rollup1h = $this->buckets->pruneResolutionBefore(MetricResolution::HOURS_1, $now);
+
+        // Older releases wrote 5m/1h rollups. Drop them if they are still around.
+        $this->buckets->pruneResolutionBefore('5m', $now);
+        $this->buckets->pruneResolutionBefore('1h', $now);
 
         $legacyContainer = 0;
         $legacyHost = 0;
@@ -56,8 +58,6 @@ final class MetricsRetentionService
 
         return [
             'raw' => $raw,
-            'rollup_5m' => $rollup5m,
-            'rollup_1h' => $rollup1h,
             'legacy_container' => $legacyContainer,
             'legacy_host' => $legacyHost,
             'logs' => $logs,

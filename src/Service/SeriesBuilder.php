@@ -8,6 +8,9 @@ use App\Collector\Docker\DockerContainerUptime;
 use App\Entity\Container;
 use App\Entity\HostState;
 
+/**
+ * @phpstan-type Series array{labels: list<string>, values: list<float>, latest: float, count: int, bucket_hint?: string}
+ */
 final class SeriesBuilder
 {
     public const HOST_CPU_PERCENT = 'docker.host.cpu_percent';
@@ -25,10 +28,10 @@ final class SeriesBuilder
     public const CONTAINER_MEMORY_LIMIT = 'docker.container.memory_limit_bytes';
 
     /**
-     * @param list<Container>                                                                                                  $containers
-     * @param array<string, array{labels: list<string>, values: list<float>, latest: float, count: int, bucket_hint?: string}> $hostChartSeries
+     * @param list<Container>       $containers
+     * @param array<string, Series> $hostChartSeries
      *
-     * @return array{host: array<string, array{labels: list<string>, values: list<float>, latest: float, count: int, bucket_hint?: string}>, containers: array<string, array<string, mixed>>}
+     * @return array{host: array<string, Series>, containers: array<string, array<string, mixed>>}
      */
     public function buildDashboard(?HostState $hostState, array $containers, array $hostChartSeries): array
     {
@@ -36,8 +39,8 @@ final class SeriesBuilder
         if (null !== $hostState) {
             $hostSeries = $this->ensureHostLiveGauges($hostState, $hostSeries);
         }
-        $rows = [];
 
+        $rows = [];
         foreach ($containers as $container) {
             $id = $container->getId();
             $rows[$id] = [
@@ -66,9 +69,7 @@ final class SeriesBuilder
         return ['host' => $hostSeries, 'containers' => $rows];
     }
 
-    /**
-     * @return array<string, array{labels: list<string>, values: list<float>, latest: float, count: int}>
-     */
+    /** @return array<string, Series> */
     private function hostInfoTiles(?HostState $host): array
     {
         if (null === $host) {
@@ -77,7 +78,6 @@ final class SeriesBuilder
 
         $at = $host->getSampledAt()->format(\DATE_ATOM);
         $tiles = [];
-
         $this->setTile($tiles, self::HOST_CPU_COUNT, $at, $host->getCpuCount());
         $this->setTile($tiles, self::HOST_MEMORY_TOTAL, $at, $host->getMemoryTotalBytes());
         $this->setTile($tiles, self::HOST_IMAGES_TOTAL, $at, $host->getImagesTotal());
@@ -91,9 +91,9 @@ final class SeriesBuilder
     }
 
     /**
-     * @param array<string, array{labels: list<string>, values: list<float>, latest: float, count: int, bucket_hint?: string}> $host
+     * @param array<string, Series> $host
      *
-     * @return array<string, array{labels: list<string>, values: list<float>, latest: float, count: int, bucket_hint?: string}>
+     * @return array<string, Series>
      */
     private function ensureHostLiveGauges(HostState $hostState, array $host): array
     {
@@ -122,7 +122,7 @@ final class SeriesBuilder
     }
 
     /**
-     * @param array<string, array{labels: list<string>, values: list<float>, latest: float, count: int}> $tiles
+     * @param array<string, Series> $tiles
      */
     private function setTile(array &$tiles, string $name, string $label, int|float|null $value): void
     {

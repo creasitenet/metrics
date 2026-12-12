@@ -90,10 +90,8 @@ final class CollectorLoopCommand extends Command
 
         $pruned = $this->retention->pruneAll();
         $output->writeln(\sprintf(
-            'Pruned metrics buckets (raw %d, 5m %d, 1h %d), legacy (%d container, %d host), %d log row(s).',
+            'Pruned %d raw bucket(s), %d legacy container / %d host sample(s), %d log row(s).',
             $pruned['raw'],
-            $pruned['rollup_5m'],
-            $pruned['rollup_1h'],
             $pruned['legacy_container'],
             $pruned['legacy_host'],
             $pruned['logs'],
