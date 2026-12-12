@@ -7,6 +7,9 @@ namespace App\Entity;
 use App\Repository\HostSampleRepository;
 use Doctrine\ORM\Mapping as ORM;
 
+/**
+ * Legacy table. New writes go to metric_bucket; rows here are only pruned.
+ */
 #[ORM\Entity(repositoryClass: HostSampleRepository::class)]
 #[ORM\Table(name: 'host_sample')]
 #[ORM\Index(name: 'idx_host_sample_recorded', columns: ['recorded_at'])]

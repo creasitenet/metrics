@@ -9,7 +9,7 @@ use App\Entity\HostState;
 final class HostMetaPresenter
 {
     /**
-     * @param array<string, array{labels: list<string>, values: list<float>, latest: float, count: int, bucket_hint?: string}> $hostSeries
+     * @param array<string, array{labels: list<string>, values: list<float>, latest: float, count: int}> $hostSeries
      *
      * @return array<string, mixed>|null
      */

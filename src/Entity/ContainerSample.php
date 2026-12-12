@@ -7,6 +7,9 @@ namespace App\Entity;
 use App\Repository\ContainerSampleRepository;
 use Doctrine\ORM\Mapping as ORM;
 
+/**
+ * Legacy table. New writes go to metric_bucket; rows here are only pruned.
+ */
 #[ORM\Entity(repositoryClass: ContainerSampleRepository::class)]
 #[ORM\Table(name: 'container_sample')]
 #[ORM\Index(name: 'idx_container_sample_container_recorded', columns: ['container_id', 'recorded_at'])]

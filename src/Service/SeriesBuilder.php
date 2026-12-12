@@ -9,7 +9,7 @@ use App\Entity\Container;
 use App\Entity\HostState;
 
 /**
- * @phpstan-type Series array{labels: list<string>, values: list<float>, latest: float, count: int, bucket_hint?: string}
+ * @phpstan-type Series array{labels: list<string>, values: list<float>, latest: float, count: int}
  */
 final class SeriesBuilder
 {
@@ -25,7 +25,6 @@ final class SeriesBuilder
     public const CONTAINERS_STOPPED = 'docker.containers.stopped';
     public const CONTAINER_CPU_PERCENT = 'docker.container.cpu_percent';
     public const CONTAINER_MEMORY_USED = 'docker.container.memory_used_bytes';
-    public const CONTAINER_MEMORY_LIMIT = 'docker.container.memory_limit_bytes';
 
     /**
      * @param list<Container>       $containers

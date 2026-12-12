@@ -140,11 +140,6 @@ class Container
         return $this->group;
     }
 
-    public function getUpdatedAt(): \DateTimeImmutable
-    {
-        return $this->updatedAt;
-    }
-
     public function setName(string $name): self
     {
         $this->name = $name;

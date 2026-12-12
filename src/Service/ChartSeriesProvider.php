@@ -10,14 +10,12 @@ use App\Repository\MetricBucketRepository;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * @phpstan-type Series array{labels: list<string>, values: list<float>, latest: float, count: int, bucket_hint: string}
+ * @phpstan-type Series array{labels: list<string>, values: list<float>, latest: float, count: int}
  */
 final class ChartSeriesProvider
 {
     public function __construct(
         private readonly MetricBucketRepository $buckets,
-        #[Autowire('%app.collector.interval_seconds%')]
-        private readonly int $collectorInterval,
         #[Autowire('%app.metrics.chart_max_points%')]
         private readonly int $chartMaxPoints,
     ) {
@@ -108,9 +106,8 @@ final class ChartSeriesProvider
      */
     private function toSeries(array $rows, string $cpuKey, string $memKey): array
     {
-        $bucketHint = \sprintf('%ds buckets', max(1, $this->collectorInterval));
-        $cpu = ['labels' => [], 'values' => [], 'latest' => 0.0, 'count' => 0, 'bucket_hint' => $bucketHint];
-        $mem = ['labels' => [], 'values' => [], 'latest' => 0.0, 'count' => 0, 'bucket_hint' => $bucketHint];
+        $cpu = ['labels' => [], 'values' => [], 'latest' => 0.0, 'count' => 0];
+        $mem = ['labels' => [], 'values' => [], 'latest' => 0.0, 'count' => 0];
 
         foreach ($rows as $row) {
             $label = $row->getBucketStart()->format(\DATE_ATOM);
